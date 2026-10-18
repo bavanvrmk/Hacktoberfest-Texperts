@@ -1,0 +1,94 @@
+<div id="command-dialog" class="modal-overlay">
+  <form class="modal-card" onsubmit="submitCommand(event)">
+    <div class="modal-header"><h3>Run a command</h3><button type="button" class="close-btn" aria-label="Close command dialog" onclick="closeCommandDialog()">&#215;</button></div>
+    <label class="form-label" for="quick-command">What would you like to do?</label>
+    <textarea id="quick-command" class="form-input" rows="3" required placeholder="For example, read the contents of my screen and summarize"></textarea>
+    <p class="command-hint">Commands act on your desktop. Review the target and any message before running.</p>
+    <p class="inline-error" id="command-error" role="alert"></p>
+    <div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="closeCommandDialog()">Cancel</button><button id="command-submit" type="submit" class="btn">Run command</button></div>
+    <div class="command-shortcut"><span>Desktop palette: <kbd>Ctrl Space</kbd></span><span><kbd>Esc</kbd> to close</span></div>
+  </form>
+</div>
+<script>
+// Shared notifications, focus management and form semantics for every screen.
+let toastTimer;
+window.showToast = function(message, isError = false) {
+  const toast = document.getElementById('toast');
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.className = 'toast show' + (isError ? ' error' : '');
+  toastTimer = setTimeout(() => toast.classList.remove('show'), isError ? 6500 : 4000);
+};
+function escapeText(value) { const el = document.createElement('span'); el.textContent = String(value ?? ''); return el.innerHTML; }
+function openCommandDialog(command = '') {
+  document.getElementById('quick-command').value = command;
+  document.getElementById('command-error').textContent = '';
+  document.getElementById('command-dialog').classList.add('open');
+}
+function closeCommandDialog() { document.getElementById('command-dialog').classList.remove('open'); }
+async function submitCommand(event) {
+  event.preventDefault();
+  const input = document.getElementById('quick-command');
+  const command = input.value.trim();
+  if (!command) { input.focus(); return; }
+  const button = document.getElementById('command-submit');
+  button.disabled = true; button.textContent = 'Starting…';
+  try {
+    const response = await fetch('/api/spotlight/run', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command})});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Unable to start. Please try again.');
+    closeCommandDialog(); showToast('Command submitted. Follow execution in Overview.');
+  } catch(error) { document.getElementById('command-error').textContent = error.message; }
+  finally { button.disabled = false; button.textContent = 'Run command'; }
+}
+document.querySelectorAll('.form-group').forEach((group, index) => {
+  const control = group.querySelector('input:not([type="hidden"]),select,textarea');
+  const label = group.querySelector('label');
+  if (label && control) { control.id ||= 'field-' + index; label.htmlFor = control.id; }
+  const hint = group.querySelector('.form-subtext');
+  if (hint && control) { hint.id = control.id + '-hint'; control.setAttribute('aria-describedby', hint.id); }
+});
+document.querySelectorAll('.toggle-row').forEach(row => row.querySelector('input')?.setAttribute('aria-label', row.querySelector('h4').textContent));
+document.querySelectorAll('input[type="text"]').forEach(input => { if (!input.labels?.length) input.setAttribute('aria-label', input.placeholder || 'Search'); });
+document.querySelectorAll('.close-btn').forEach(button => { if (!button.hasAttribute('aria-label')) button.setAttribute('aria-label', button.title || 'Close dialog'); });
+document.querySelectorAll('.filter-pill').forEach(button => {
+  const sync = () => button.setAttribute('aria-pressed', button.classList.contains('active'));
+  sync(); new MutationObserver(sync).observe(button, {attributes:true,attributeFilter:['class']});
+});
+const toast = document.getElementById('toast');
+toast.setAttribute('role','status'); toast.setAttribute('aria-live','polite');
+const panels = [...document.querySelectorAll('.modal-overlay,.drawer-overlay')];
+panels.forEach((panel, index) => {
+  let previousFocus;
+  let wasOpen = false;
+  const card = panel.firstElementChild;
+  const title = card.querySelector('h3');
+  card.setAttribute('role','dialog'); card.setAttribute('aria-modal','true'); card.tabIndex = -1;
+  if (title) { title.id ||= 'dialog-title-' + index; card.setAttribute('aria-labelledby',title.id); }
+  panel.inert = true;
+  new MutationObserver(() => {
+    const open = panel.classList.contains('open');
+    if (open === wasOpen) return;
+    wasOpen = open; panel.inert = !open;
+    document.querySelector('.container').inert = panels.some(p => p.classList.contains('open'));
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (open) {
+      previousFocus = document.activeElement;
+      (card.querySelector('input:not([type="hidden"]),textarea,button') || card).focus();
+    } else if (previousFocus?.isConnected) previousFocus.focus();
+  }).observe(panel,{attributes:true,attributeFilter:['class']});
+  panel.addEventListener('click',event => { if(event.target === panel) panel.classList.remove('open'); });
+  panel.addEventListener('keydown',event => {
+    if (event.key !== 'Tab') return;
+    const elements = [...card.querySelectorAll('button:not(:disabled),a[href],input:not([type="hidden"]):not(:disabled),textarea,select,[tabindex="0"]')].filter(el => el.getClientRects().length);
+    const first = elements[0], last = elements.at(-1);
+    if (!first) {event.preventDefault();card.focus();return;}
+    if(event.shiftKey && (document.activeElement === first || document.activeElement === card)) {event.preventDefault();last.focus();}
+    else if(!event.shiftKey && document.activeElement === last) {event.preventDefault();first.focus();}
+  });
+});
+document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault();openCommandDialog(); }
+  if (event.key === 'Escape') panels.forEach(panel => panel.classList.remove('open'));
+});
+</script>

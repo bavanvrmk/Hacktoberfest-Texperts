@@ -1,0 +1,13 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="navbar">
+    <a class="brand-cluster" href="/" aria-label="Shadow Automator home">
+        <span class="brand-avatar" aria-hidden="true">S<span></span></span>
+        <span class="brand-titles"><strong>Shadow<span class="brand-light"> Automator</span></strong><small>LOCAL AUTOMATION WORKSPACE</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+        {% for path, label in [('/', 'Overview'), ('/workflows', 'Workflows'), ('/settings', 'Settings')] %}
+        <a href="{{ path }}" class="nav-item{% if request.url.path == path %} active{% endif %}" {% if request.url.path == path %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    <button class="btn btn-secondary command-trigger" onclick="openCommandDialog()">Run a command <kbd>Ctrl K</kbd></button>
+</header>

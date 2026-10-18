@@ -45,13 +45,12 @@ Millions of everyday office tasks happen inside desktop apps and internal tools 
 
 ### Key Features
 
-- **Multi-Theme Neo-Brutalist Design System** — Full visual theming with instantaneous live switching across Desktop Spotlight and Web Studios (`/`, `/workflows`, `/settings`):
-  - **Neo-Brutalist Sunshine** (`neo_brutalist`) — Warm ivory canvas (`#FFFDF0`), black dotted matrix, Sunshine Mustard Yellow (`#FFE600`), 3px black borders, and hard shadows.
-  - **Classic Retro Cream & Black** (`retro_ivory`) — Vintage warm parchment (`#F5EFEB`), antique ivory cards, and warm charcoal brutalist typography.
-  - **Dark Obsidian Brutalist** (`dark_brutalist`) — Deep obsidian black (`#0D0E12`), dark charcoal cards, and high-visibility Cyber Neon Lime (`#CCFF00`) borders and accents.
-- **Top-of-Screen Running Popup HUD with Conversion Animation** — When an automation routine begins, Spotlight executes a smooth cubic ease conversion animation from the center dialog into a compact, themed running HUD pill at the top of the screen (`540x64px, y=24`). Keeps the desktop and workspace completely unobstructed while displaying live stopwatch timing (`⏱ 3.2s`), current task title, active step progression, and a one-click cancel button (`✕`).
+- **Shared workspace design system** - Overview, workflow library, settings, and desktop Spotlight use consistent spacing, restrained amber accents, and Studio Light, Warm Ivory, and Slate Dark themes. Existing theme preference keys remain compatible.
+- **Accessible web interactions** - Responsive navigation, labeled controls, keyboard focus rings, focus-trapped dialogs with Escape dismissal and focus restoration, live feedback, and reduced-motion support. Web fonts use the system stack without external font requests.
+- **Live activity and settings feedback** - The latest 100 execution records refresh alongside financial estimates. Filters count records in that view, while financial estimates use lifetime completions. Settings show unsaved changes, validate values before saving, and retain input after errors. The web command dialog is available on all pages with `Ctrl+K`.
+- **Top-of-Screen Running Popup HUD with Conversion Animation** — When an automation routine begins, Spotlight executes a smooth cubic ease conversion animation from the center dialog into a compact, themed running HUD pill at the top of the screen (`560x54px, y=24`). Keeps the desktop and workspace completely unobstructed while displaying live stopwatch timing (`⏱ 3.2s`), current task title, active step progression, and a one-click cancel button (`✕`).
 - **Autonomous Customer Intent & Factual Research Generation** — Compiles high-level research and note-taking intents (e.g. *"fetch details and give it in a notepad file"*) into launch and rich factual content generation pipelines. Generates comprehensive multi-paragraph reports with causes, historical background, key demands, and status updates directly typed into focused applications, actively eliminating unexpanded bracket placeholders.
-- **Smooth Spotlight Open & Close Animations** — Sliding fade-in (`0.0 ➔ 0.98` opacity with cubic easing) and smooth slide-up fade-out when summoned via `Ctrl+Space`. Themed brutalist status header (`★ SHADOW SPOTLIGHT ★` with `⚡ READY` / `🔥 EXECUTING` pills) replacing generic loading bars.
+- **Smooth Spotlight Open & Close Animations** — Sliding fade-in (`0.0 ➔ 0.98` opacity with cubic easing) and smooth slide-up fade-out when summoned via `Ctrl+Space`. Themed status header (`★ SHADOW SPOTLIGHT ★` with `⚡ READY` / `🔥 EXECUTING` pills) replacing generic loading bars.
 - **Dedicated Preferences & Settings Studio (`/settings`)** — Live customization page allowing real-time tuning of local Llama server URLs, vision temperature/tokens, mouse smoothing speed, zero-egress PII masking toggles, and multi-screenshot visual thinking modes with an interactive server connection tester.
 - **Workflow Studio & Full Step CRUD** — Plan, edit, save, and execute multi-step routines. Inspect and adjust each atomic step (`launch_app`, `click`, `type`, `generate`, `hotkey`, `wait`, `send_email`, `summarize_screen`), with real execution time logging (`execution_time_ms`) and status tracking in SQLite.
 - **Autonomous Customer Intent Workflow Compiler** — The local model interprets conversational natural language rather than taking literal words or regex-splitting on "and". Deconstructs freeform human goals into ordered, executable JSON pipelines.
@@ -335,3 +334,9 @@ Third-party models retain their own licenses. Qwen2.5-VL is licensed under [Qwen
 
 ## Live Demo Link:
 https://youtu.be/EzeVQ9ioWdM
+
+### UI verification
+
+Run `python -m unittest discover -s tests -p "test_ui_contracts.py"` for isolated web template, settings, workflow CRUD, and theme checks. These tests use temporary settings and a temporary SQLite database, and do not run desktop automation or contact the model. To preview the web workspace, run `python -m uvicorn src.architecture.roi_dashboard:app --host 127.0.0.1 --port 8000`.
+
+Shared web presentation lives in `src/architecture/templates/_design.html`, `_navigation.html`, and `_interaction.html`; native presentation tokens live in `ui/theme.py`. Desktop animation respects the Windows client-area animation preference. Desktop Spotlight remains a Windows interface; mobile responsiveness applies to the web workspace.

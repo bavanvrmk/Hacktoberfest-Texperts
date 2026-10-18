@@ -21,8 +21,8 @@ class LLMClient:
         configured = get_setting("llama_server_url", "http://localhost:8080/v1")
         self.base_url = base_url or configured
 
-    def encode_image_base64(self, image_path: str, max_side: int = 1280) -> str:
-        """Resize a screenshot so a 4B vision model can finish inside the context window."""
+    def encode_image_base64(self, image_path: str, max_side: int = 800) -> str:
+        """Resize a screenshot to optimal resolution (~400 vision tokens) for fast sub-second inference."""
         try:
             from PIL import Image
             with Image.open(image_path) as img:
@@ -32,18 +32,18 @@ class LLMClient:
                 if scale < 1.0:
                     img = img.resize(
                         (max(1, int(width * scale)), max(1, int(height * scale))),
-                        Image.Resampling.LANCZOS,
+                        Image.Resampling.BILINEAR,
                     )
                 buffer = BytesIO()
-                img.save(buffer, format="JPEG", quality=85)
-                print(f"[LLM Client] Sending screenshot {img.size[0]}x{img.size[1]} (from {width}x{height}).")
+                img.save(buffer, format="JPEG", quality=75)
+                print(f"[LLM Client] Sending optimized screenshot {img.size[0]}x{img.size[1]} (from {width}x{height}).")
                 return base64.b64encode(buffer.getvalue()).decode("utf-8")
         except Exception as exc:
             print(f"[LLM Client] Image resize skipped: {exc}")
             with open(image_path, "rb") as image_file:
                 return base64.b64encode(image_file.read()).decode("utf-8")
 
-    def chat_completion(self, messages, temperature=0.0, max_tokens=128, timeout=90):
+    def chat_completion(self, messages, temperature=0.0, max_tokens=128, timeout=25):
         """
         Calls the /v1/chat/completions endpoint with low-latency tuning.
         """
@@ -66,7 +66,7 @@ class LLMClient:
             method='POST'
         )
         
-        print(f"[LLM Client] Waiting on local vision model (up to {timeout}s)...")
+        print(f"[LLM Client] Local model inference (timeout {timeout}s)...")
         try:
             with urllib.request.urlopen(req, timeout=timeout) as response:
                 result = json.loads(response.read().decode('utf-8'))
@@ -78,7 +78,7 @@ class LLMClient:
         """Convenience method for text-only model completion."""
         messages = [{"role": "user", "content": prompt}]
         try:
-            res = self.chat_completion(messages, temperature=temperature, max_tokens=max_tokens)
+            res = self.chat_completion(messages, temperature=temperature, max_tokens=max_tokens, timeout=12)
             return res["choices"][0]["message"]["content"].strip()
         except Exception as exc:
             print(f"[LLM Client] Text completion failed: {exc}")
@@ -109,7 +109,7 @@ class LLMClient:
         ]
 
         try:
-            response = self.chat_completion(messages, temperature=0.0, max_tokens=64)
+            response = self.chat_completion(messages, temperature=0.0, max_tokens=64, timeout=8)
             content = response["choices"][0]["message"]["content"]
             parsed = self.extract_bounding_box(content, screen_width, screen_height)
             if parsed:
@@ -173,17 +173,17 @@ class LLMClient:
             "label": target_description
         }
 
-    def generate_text(self, instruction: str, max_tokens=900) -> str:
+    def generate_text(self, instruction: str, max_tokens=256, timeout=15) -> str:
         """Ask the local model to write text that will be typed into the focused app."""
         messages = [{
             "role": "user",
             "content": (
-                "Write the requested text. Return only the text itself, with no title, "
+                "Write the requested text concisely. Return only the text itself, with no title, "
                 "quotes, or explanation.\n\n"
                 f"{instruction}"
             ),
         }]
-        response = self.chat_completion(messages, temperature=0.7, max_tokens=max_tokens, timeout=90)
+        response = self.chat_completion(messages, temperature=0.7, max_tokens=max_tokens, timeout=timeout)
         return response["choices"][0]["message"]["content"].strip()
 
     def health_check(self):

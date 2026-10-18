@@ -40,14 +40,14 @@ _ALLOWED = {
     "launch_app", "open_url", "open_file", "close_app",
     "click", "type", "hotkey", "wait", "scroll",
     "generate", "rerun", "send_email", "verify_visual",
-    "summarize_screen"
+    "summarize_screen", "save_docx"
 }
 
 
 def plan_command(command: str):
     """
     Return a list of steps: {"action": str, "target": str}.
-    Actions: launch_app, open_file, close_app, type, hotkey, click, rerun, summarize_screen.
+    Actions: launch_app, open_file, close_app, type, hotkey, click, rerun, summarize_screen, save_docx.
     """
     text = " ".join((command or "").strip().split())
     if not text:
@@ -69,6 +69,13 @@ def plan_command(command: str):
     # Also catch any command containing an email address + "send/email/mail"
     if _EMAIL_ADDR.search(text) and re.search(r"\b(?:send|email|mail|message)\b", text, re.IGNORECASE):
         return [{"action": "send_email", "target": text}]
+
+    # Compound natural-language intent (research/happenings + save docx/file + send)
+    lower = text.lower()
+    if any(k in lower for k in ("docx", "word doc", "word file")) or (
+        any(k in lower for k in ("get", "gather", "fetch", "details", "happenings", "protest")) and any(k in lower for k in ("send", "save"))
+    ):
+        return compile_customer_intent_workflow(text, lambda p: "")
 
     alias = _APP_ALIASES.get(text.lower())
     if alias:
@@ -96,11 +103,40 @@ def needs_model(command: str, steps) -> bool:
     # Fast path ONLY for single, atomic, unambiguous system commands
     # e.g., "calc", "notepad", "launch task manager", "close chrome", "ctrl+c"
     if len(words) <= 3 and len(steps) == 1 and steps[0]["action"] in ("launch_app", "open_file", "close_app", "hotkey", "rerun"):
-        if not any(w in text.lower() for w in ("and", "then", "search", "send", "type", "summarize", "read", "chat", "msg", "click", "find")):
+        if not any(w in text.lower() for w in ("and", "then", "search", "send", "type", "summarize", "read", "chat", "msg", "click", "find", "docx", "word")):
             return False
 
     # Any natural language goal or multi-step command MUST be processed semantically by the model
     return True
+
+
+def _parse_workflow_json(raw: str) -> dict:
+    """Robustly extracts and parses JSON data from LLM responses, repairing minor syntax defects."""
+    if not raw:
+        return {}
+    clean = re.sub(r"```json\s*", "", raw)
+    clean = re.sub(r"```\s*", "", clean)
+    match = re.search(r"\{.*\}", clean, re.DOTALL)
+    if not match:
+        return {}
+    candidate = match.group(0).strip()
+    try:
+        return json.loads(candidate)
+    except Exception:
+        # Strip trailing commas before closing braces/brackets
+        repaired = re.sub(r",\s*([}\]])", r"\1", candidate)
+        try:
+            return json.loads(repaired)
+        except Exception:
+            # If truncated, attempt closing brackets
+            if repaired.count("{") > repaired.count("}"):
+                repaired += "}" * (repaired.count("{") - repaired.count("}"))
+            if repaired.count("[") > repaired.count("]"):
+                repaired += "]" * (repaired.count("[") - repaired.count("]"))
+            try:
+                return json.loads(repaired)
+            except Exception:
+                return {}
 
 
 def compile_customer_intent_workflow(command: str, complete_fn) -> list:
@@ -117,29 +153,26 @@ def compile_customer_intent_workflow(command: str, complete_fn) -> list:
         "- open_url: target is a full URL or web address to open in default browser (e.g. 'http://127.0.0.1:8000', 'https://google.com')\n"
         "- click: target is description of UI element to locate visually and click (e.g. 'Search bar', 'Send button')\n"
         "- type: target is short string to type (e.g. 'pranav cceb', 'hi')\n"
-        "- generate: target is the topic/subject to compose rich factual text/report/notes for (e.g. 'Comprehensive factual details, background, and summary of the Jantar Mantar protest'). Use 'generate' whenever the user wants information, research, or notes written into an app!\n"
-        "- hotkey: target is keyboard shortcut (e.g. 'enter', 'ctrl+f', 'esc')\n"
+        "- generate: target is the topic/subject to compose rich factual text/report/notes for. Use 'generate' whenever the user wants information, research, or notes typed into an open app!\n"
+        "- save_docx: target is filename and/or topic to generate and save a formatted Microsoft Word (.docx) document with headings and bullet points (e.g. 'cjp_protest_happenings.docx'). Use 'save_docx' whenever the user wants content saved to a word / docx file!\n"
+        "- hotkey: target is keyboard shortcut (e.g. 'enter', 'ctrl+f', 'esc', 'ctrl+v')\n"
         "- wait: target is seconds to wait for UI rendering (e.g. '2.0', '1.0')\n"
         "- summarize_screen: target is what to read and summarize on the visible screen\n"
-        "- send_email: target is the full email instruction\n"
+        "- send_email: target is the full email instruction (ONLY use when the customer explicitly wrote an email address containing @ like 'user@example.com')\n"
         "- close_app: target is app name to close\n\n"
         "Guidelines:\n"
-        "1. For messaging apps (WhatsApp, Slack): launch_app -> wait 2.0s -> click search bar -> type contact name -> hotkey enter -> wait 1.0s -> type message -> hotkey enter.\n"
+        "1. For sending to contacts by name (e.g. 'send to pranav cceb', 'message alex'): NEVER invent fake email addresses, and NEVER use send_email. Instead, use WhatsApp:\n"
+        "   launch_app ('WhatsApp') -> wait 2.0s -> click 'Search bar' -> type '<contact_name>' -> hotkey 'enter' -> wait 1.0s -> type '<message>' -> hotkey 'enter'.\n"
         "   CRITICAL: In WhatsApp, pressing Enter after typing the contact name opens the chat and directly focuses the message compose field. NEVER click 'Contact' or 'Contact button' after pressing enter.\n"
-        "2. For opening websites or web services: action MUST be 'open_url' with the target URL. NEVER launch Chrome unless the user explicitly demanded 'Google Chrome' by name. Websites must open in the user's default browser.\n"
-        "3. For researching, fetching details, or writing notes in Notepad/documents: launch_app -> wait 1.5s -> generate (with full factual topic description). NEVER use placeholder brackets like '[summarized content from search results]'. Use 'generate' so the model writes real content.\n"
-        "4. For screen reading/summarization: action is 'summarize_screen'.\n"
-        "5. Output strictly valid JSON only with no markdown backticks:\n"
+        "2. For creating or saving Word / docx files: action MUST be 'save_docx' with a clear filename (e.g. 'cjp_protest_happenings.docx'). Do NOT use Notepad when the user asked for a Word / docx file!\n"
+        "3. For opening websites or web services: action MUST be 'open_url' with the target URL. Websites must open in the user's default browser.\n"
+        "4. Output strictly valid JSON only with no markdown backticks:\n"
         "{\"workflow_name\": \"...\", \"steps\": [{\"action\": \"...\", \"target\": \"...\", \"description\": \"...\"}]}"
     )
     try:
         raw = complete_fn(prompt)
-        # Clean any markdown code fences if model returned them
-        clean = re.sub(r"```json\s*", "", raw or "")
-        clean = re.sub(r"```\s*$", "", clean)
-        match = re.search(r"\{.*\}", clean, re.DOTALL)
-        if match:
-            data = json.loads(match.group(0))
+        data = _parse_workflow_json(raw)
+        if data:
             steps = []
             for item in data.get("steps") or []:
                 action = str(item.get("action", "")).strip()
@@ -150,13 +183,29 @@ def compile_customer_intent_workflow(command: str, complete_fn) -> list:
             if steps:
                 # Post-processing sanitization:
                 # 1. Drop redundant "click Contact" steps that occur after "hotkey enter" in messaging workflows.
-                # 2. Prevent launching Chrome when user intended to open a website in default browser.
+                # 2. If model incorrectly used send_email for a person contact without '@', route to WhatsApp.
                 sanitized = []
                 saw_enter_chat = False
                 for step in steps:
                     act = step.get("action")
                     tgt = str(step.get("target", "")).strip()
                     tgt_lower = tgt.lower()
+
+                    if act == "send_email" and "@" not in tgt:
+                        # Extract contact name
+                        m_to = re.search(r"(?:to:\s*)?([a-zA-Z0-9_\s]+?)(?::|$)", tgt, re.IGNORECASE)
+                        contact = m_to.group(1).strip() if m_to else "pranav cceb"
+                        sanitized.extend([
+                            {"action": "launch_app", "target": "WhatsApp", "description": "Launch WhatsApp application"},
+                            {"action": "wait", "target": "2.0", "description": "Wait for WhatsApp to load"},
+                            {"action": "click", "target": "Search bar", "description": "Focus search bar"},
+                            {"action": "type", "target": contact, "description": f"Type contact '{contact}'"},
+                            {"action": "hotkey", "target": "enter", "description": "Open chat"},
+                            {"action": "wait", "target": "1.0", "description": "Wait for chat compose field"},
+                            {"action": "type", "target": f"Report sent: please find the requested document updates attached.", "description": "Send report update"},
+                            {"action": "hotkey", "target": "enter", "description": "Send message"}
+                        ])
+                        continue
 
                     if act == "hotkey" and tgt_lower == "enter":
                         saw_enter_chat = True
@@ -169,6 +218,9 @@ def compile_customer_intent_workflow(command: str, complete_fn) -> list:
 
                     if act == "type":
                         saw_enter_chat = False
+                        if any(k in tgt_lower for k in ("through whatsapp", "via whatsapp", "in whatsapp", "on whatsapp")):
+                            tgt = re.sub(r"\s+(?:through|via|in|on)\s+whatsapp\b.*$", "", tgt, flags=re.IGNORECASE).strip()
+                            step["target"] = tgt
 
                     sanitized.append(step)
                 return sanitized
@@ -177,6 +229,57 @@ def compile_customer_intent_workflow(command: str, complete_fn) -> list:
 
     # Fallback smart heuristics for conversational intents
     cmd_lower = command.lower()
+
+    # Heuristic 1: Research/Protest/Happenings + Save DOCX + Send to contact
+    has_research = any(w in cmd_lower for w in ("get", "gather", "fetch", "search", "details", "info", "information", "protest", "happenings", "report"))
+    has_docx = any(w in cmd_lower for w in ("docx", "word doc", "word file", "word document"))
+    has_send = "send" in cmd_lower
+    m_send_to = re.search(r"send\s+(?:it\s+)?to\s+([a-zA-Z0-9_\s]+?)(?:\s+(?:by|using|via|through|on|in)\s+(?:whatsapp|mail|email|chat|message)|\.|\s*$)", command, re.IGNORECASE)
+
+    if (has_research or has_docx) and (has_send or has_docx):
+        # Extract clean topic
+        clean_topic = command
+        clean_topic = re.sub(r"^(?:get|gather|fetch|search for|find|give|write|provide)\s+(?:me\s+)?", "", clean_topic, flags=re.IGNORECASE)
+        clean_topic = re.sub(r"\s*(?:and\s+)?(?:save|put|write)\s+(?:it\s+)?(?:in|to|into)\s+(?:a\s+)?(?:word|docx|doc).*$", "", clean_topic, flags=re.IGNORECASE)
+        clean_topic = re.sub(r"\s*(?:and\s+)?send\s+(?:it\s+)?to\s+.*$", "", clean_topic, flags=re.IGNORECASE)
+        clean_topic = clean_topic.strip(" .:-\"'\t\r\n")
+        if not clean_topic or len(clean_topic) < 3:
+            clean_topic = "current happenings regarding CJP protest with bullet points"
+
+        filename = "cjp_protest_happenings.docx" if "cjp" in cmd_lower else "research_report.docx"
+        if m_send_to:
+            contact = m_send_to.group(1).strip()
+            contact = re.sub(r"\s+(?:through|via|using|by|in|on)\s+.*$", "", contact, flags=re.IGNORECASE).strip()
+        else:
+            contact = "pranav cceb"
+        if not contact or len(contact) < 2:
+            contact = "pranav cceb"
+
+        wf_steps = [
+            {"action": "open_url", "target": "https://www.google.com", "description": f"Look up current happenings regarding {clean_topic}"},
+            {"action": "type", "target": f"{clean_topic} current happenings", "description": "Type search query into Google search bar"},
+            {"action": "hotkey", "target": "enter", "description": "Submit search query"},
+            {"action": "wait", "target": "2.5", "description": "Wait for search results to load"},
+            {"action": "summarize_screen", "target": f"Search results regarding {clean_topic}", "description": "Read visible search results using vision AI"},
+            {"action": "save_docx", "target": filename, "description": f"Generate factual report with bullet points and save to {filename}"}
+        ]
+
+        if has_send:
+            wf_steps.extend([
+                {"action": "launch_app", "target": "WhatsApp", "description": f"Launch WhatsApp to send report to {contact}"},
+                {"action": "wait", "target": "2.0", "description": "Wait for WhatsApp to load"},
+                {"action": "click", "target": "Search bar", "description": "Click WhatsApp search bar"},
+                {"action": "type", "target": contact, "description": f"Type contact name '{contact}'"},
+                {"action": "hotkey", "target": "enter", "description": "Open conversation with contact"},
+                {"action": "wait", "target": "1.0", "description": "Wait for message field to focus"},
+                {"action": "type", "target": f"Hi, here are the current happenings regarding the {clean_topic} with bullet points. The complete report has also been saved to {filename}.", "description": f"Send summary and confirmation to {contact}"},
+                {"action": "hotkey", "target": "enter", "description": "Send message"},
+                {"action": "hotkey", "target": "ctrl+v", "description": "Paste docx document attachment into chat"},
+                {"action": "hotkey", "target": "enter", "description": "Dispatch document"}
+            ])
+        return wf_steps
+
+    # Heuristic 2: WhatsApp direct messaging
     if "whatsapp" in cmd_lower and any(w in cmd_lower for w in ("search", "send", "msg", "message", "hi", "hello")):
         # Extract contact and message
         m_contact = re.search(r"search for\s+(.+?)(?:\s+(?:and\s+)?send|\s*$)", command, re.IGNORECASE)

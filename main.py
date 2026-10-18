@@ -70,7 +70,7 @@ def main():
         
     tk_timer = QTimer()
     tk_timer.timeout.connect(pump_tk)
-    tk_timer.start(16)
+    tk_timer.start(8)
 
     # 7. Start Global Hotkey Listener (Ctrl + Space)
     hotkey_thread = threading.Thread(target=hotkey_listener, args=(spotlight,), daemon=True)

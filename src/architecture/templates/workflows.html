@@ -3,802 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shadow Automator — Neo-Brutalist Workflow Studio</title>
+    <title>Workflows | Shadow Automator</title>
     <meta name="description" content="Visual pipeline editor and autonomous routine execution engine for local vision grounding desktop workflows.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <script>
+        function readThemePreference() { try { return localStorage.getItem('shadow_theme'); } catch { return null; } }
         (function() {
-            const saved = localStorage.getItem('shadow_theme') || '{{ (settings.spotlight_theme if settings else "neo_brutalist") or "neo_brutalist" }}';
+            const saved = readThemePreference() || '{{ (settings.spotlight_theme if settings else "neo_brutalist") or "neo_brutalist" }}';
             if (saved) document.documentElement.setAttribute('data-theme', saved);
         })();
     </script>
-    <style>
-        :root, [data-theme="neo_brutalist"] {
-            /* Authentic Neo-Brutalist Color System */
-            --bg-canvas: #FFFDF0;
-            --bg-card: #FFFFFF;
-            --bg-accent-yellow: #FFE600;
-            --bg-accent-coral: #FF5757;
-            --bg-accent-mint: #22C55E;
-            --bg-accent-sky: #38BDF8;
-            --bg-accent-lavender: #C084FC;
-
-            --border-black: #000000;
-            --shadow-hard: 4px 4px 0px #000000;
-            --shadow-hard-lg: 6px 6px 0px #000000;
-            --shadow-hard-sm: 2px 2px 0px #000000;
-
-            --text-main: #000000;
-            --text-muted: #555555;
-            --dot-color: #000000;
-            --radius-card: 20px;
-            --radius-btn: 12px;
-            --radius-pill: 9999px;
-            --input-bg: #FFFFFF;
-            --hover-bg: #FFF9E6;
-        }
-
-        [data-theme="retro_ivory"] {
-            --bg-canvas: #F5EFEB;
-            --bg-card: #FAF6F0;
-            --bg-accent-yellow: #E6B800;
-            --bg-accent-coral: #E0533C;
-            --bg-accent-mint: #16A34A;
-            --bg-accent-sky: #0284C7;
-            --bg-accent-lavender: #9333EA;
-
-            --border-black: #292524;
-            --shadow-hard: 4px 4px 0px #292524;
-            --shadow-hard-lg: 6px 6px 0px #292524;
-            --shadow-hard-sm: 2px 2px 0px #292524;
-
-            --text-main: #1C1917;
-            --text-muted: #57534E;
-            --dot-color: #78716C;
-            --radius-card: 20px;
-            --radius-btn: 12px;
-            --radius-pill: 9999px;
-            --input-bg: #FFFFFF;
-            --hover-bg: #EFE8DC;
-        }
-
-        [data-theme="dark_brutalist"] {
-            /* Professionally Graded Dark Brutalist / Cyber Minimalist */
-            --bg-canvas: #0B0C10;
-            --bg-card: #14161F;
-            --bg-accent-yellow: #FFE600;
-            --bg-accent-coral: #FF4D6D;
-            --bg-accent-mint: #10B981;
-            --bg-accent-sky: #38BDF8;
-            --bg-accent-lavender: #A855F7;
-
-            --border-black: #2C3142;
-            --shadow-hard: 4px 4px 0px #000000;
-            --shadow-hard-lg: 6px 6px 0px #000000;
-            --shadow-hard-sm: 2px 2px 0px #000000;
-
-            --text-main: #F8FAFC;
-            --text-muted: #94A3B8;
-            --dot-color: #1E2230;
-            --radius-card: 20px;
-            --radius-btn: 12px;
-            --radius-pill: 9999px;
-            --input-bg: #1B1E29;
-            --hover-bg: #212635;
-        }
-
-        [data-theme="dark_brutalist"] .nav-item:hover,
-        [data-theme="dark_brutalist"] .metric-card,
-        [data-theme="dark_brutalist"] .workflow-card,
-        [data-theme="dark_brutalist"] .editor-pane,
-        [data-theme="dark_brutalist"] .library-pane,
-        [data-theme="dark_brutalist"] .step-card {
-            background-color: var(--bg-card);
-        }
-
-        [data-theme="dark_brutalist"] .nav-item:hover {
-            background-color: #232733;
-            color: #FFF;
-        }
-
-        [data-theme="dark_brutalist"] input,
-        [data-theme="dark_brutalist"] select,
-        [data-theme="dark_brutalist"] textarea {
-            background-color: var(--input-bg) !important;
-            color: var(--text-main) !important;
-            border-color: #3F4455 !important;
-        }
-
-        [data-theme="dark_brutalist"] .btn-secondary {
-            background-color: #1E212B;
-            color: #F4F4F6;
-            border-color: #4A5168;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        body {
-            background-color: var(--bg-canvas);
-            background-image: radial-gradient(var(--dot-color, #000000) 1.5px, transparent 1.5px);
-            background-size: 24px 24px;
-            color: var(--text-main);
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            font-size: 14px;
-            line-height: 1.5;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            padding-bottom: 90px;
-        }
-
-        .container {
-            max-width: 1280px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 24px 24px 48px;
-        }
-
-        /* Top Neo-Brutalist Navigation Bar */
-        .navbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 16px 24px;
-            background: var(--bg-card);
-            border: 3px solid var(--border-black);
-            border-radius: var(--radius-card);
-            box-shadow: var(--shadow-hard);
-            margin-bottom: 28px;
-            gap: 16px;
-        }
-
-        .brand-cluster {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .brand-avatar {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: var(--bg-accent-yellow);
-            border: 2.5px solid var(--border-black);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            box-shadow: var(--shadow-hard-sm);
-        }
-
-        .brand-titles h1 {
-            font-size: 19px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            letter-spacing: -0.5px;
-        }
-
-        .brand-tag {
-            background: var(--bg-accent-yellow);
-            color: #000;
-            font-size: 11px;
-            font-weight: 800;
-            padding: 2px 8px;
-            border-radius: var(--radius-pill);
-            border: 1.5px solid #000;
-            text-transform: uppercase;
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .nav-item {
-            text-decoration: none;
-            color: var(--text-main);
-            font-weight: 700;
-            font-size: 13px;
-            padding: 8px 16px;
-            border: 2.5px solid transparent;
-            border-radius: var(--radius-pill);
-            transition: all 0.15s ease;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .nav-item:hover {
-            border-color: var(--border-black);
-            background: #fff;
-            transform: translate(-1px, -1px);
-            box-shadow: var(--shadow-hard-sm);
-        }
-
-        .nav-item.active {
-            background: var(--bg-accent-yellow);
-            border-color: var(--border-black);
-            box-shadow: var(--shadow-hard-sm);
-        }
-
-        /* Challenge & Telemetry Banner from Reference */
-        .challenge-banner {
-            display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 20px;
-            margin-bottom: 28px;
-        }
-
-        @media (max-width: 860px) {
-            .challenge-banner { grid-template-columns: 1fr; }
-        }
-
-        .banner-card {
-            background: var(--bg-card);
-            border: 3px solid var(--border-black);
-            border-radius: var(--radius-card);
-            padding: 24px;
-            box-shadow: var(--shadow-hard);
-            position: relative;
-        }
-
-        .banner-card h3 {
-            font-size: 20px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 8px;
-        }
-
-        .banner-card p {
-            color: var(--text-muted);
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 18px;
-        }
-
-        /* Countdown Timer Blocks from Reference */
-        .countdown-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-        .countdown-block {
-            background: #FFF;
-            border: 2.5px solid var(--border-black);
-            border-radius: 12px;
-            padding: 8px 16px;
-            text-align: center;
-            box-shadow: var(--shadow-hard-sm);
-            min-width: 68px;
-        }
-
-        .countdown-num {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 24px;
-            font-weight: 800;
-            line-height: 1.1;
-        }
-
-        .countdown-label {
-            font-size: 11px;
-            font-weight: 800;
-            color: var(--bg-accent-coral);
-            text-transform: capitalize;
-        }
-
-        .countdown-sep {
-            font-size: 22px;
-            font-weight: 900;
-            color: var(--bg-accent-coral);
-        }
-
-        /* Brutalist Buttons */
-        .btn {
-            font-family: inherit;
-            font-size: 14px;
-            font-weight: 800;
-            padding: 10px 18px;
-            border: 2.5px solid var(--border-black);
-            border-radius: var(--radius-btn);
-            cursor: pointer;
-            background: var(--bg-accent-yellow);
-            color: var(--text-main);
-            box-shadow: var(--shadow-hard);
-            transition: all 0.15s ease;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            text-decoration: none;
-        }
-
-        .btn:hover {
-            transform: translate(-2px, -2px);
-            box-shadow: var(--shadow-hard-lg);
-        }
-
-        .btn:active {
-            transform: translate(2px, 2px);
-            box-shadow: var(--shadow-hard-sm);
-        }
-
-        .btn-secondary {
-            background: #FFF;
-        }
-
-        .btn-coral {
-            background: var(--bg-accent-coral);
-            color: #FFF;
-        }
-
-        .btn-mint {
-            background: var(--bg-accent-mint);
-            color: #000;
-        }
-
-        .btn-sm {
-            padding: 6px 12px;
-            font-size: 12px;
-            border-width: 2px;
-            border-radius: 8px;
-            box-shadow: var(--shadow-hard-sm);
-        }
-
-        /* Controls & Filter Bar */
-        .controls-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 24px;
-            flex-wrap: wrap;
-        }
-
-        .search-pill-box {
-            display: flex;
-            align-items: center;
-            background: var(--bg-card);
-            border: 2.5px solid var(--border-black);
-            border-radius: var(--radius-pill);
-            padding: 4px 16px;
-            box-shadow: var(--shadow-hard);
-            flex: 1;
-            max-width: 440px;
-            gap: 8px;
-        }
-
-        .search-pill-box input {
-            border: none;
-            outline: none;
-            font-size: 14px;
-            font-weight: 600;
-            background: transparent;
-            width: 100%;
-            padding: 6px 0;
-            color: #000;
-        }
-
-        .filter-pills {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .filter-pill {
-            background: #FFF;
-            border: 2px solid var(--border-black);
-            border-radius: var(--radius-pill);
-            padding: 6px 14px;
-            font-weight: 800;
-            font-size: 12px;
-            cursor: pointer;
-            box-shadow: var(--shadow-hard-sm);
-            transition: all 0.15s ease;
-        }
-
-        .filter-pill:hover, .filter-pill.active {
-            background: var(--bg-accent-yellow);
-            transform: translate(-1px, -1px);
-        }
-
-        /* Workflow Cards Grid */
-        .workflows-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 20px;
-        }
-
-        .workflow-card {
-            background: var(--bg-card);
-            border: 3px solid var(--border-black);
-            border-radius: var(--radius-card);
-            padding: 24px;
-            box-shadow: var(--shadow-hard);
-            transition: all 0.15s ease;
-        }
-
-        .workflow-card:hover {
-            transform: translate(-2px, -2px);
-            box-shadow: var(--shadow-hard-lg);
-        }
-
-        .wf-header {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 16px;
-            padding-bottom: 14px;
-            border-bottom: 2px solid #000;
-        }
-
-        .wf-title-block h3 {
-            font-size: 18px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .wf-id-tag {
-            background: var(--bg-accent-yellow);
-            border: 2px solid var(--border-black);
-            border-radius: 6px;
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: 800;
-            font-size: 12px;
-            padding: 2px 6px;
-        }
-
-        .wf-meta {
-            font-size: 12px;
-            color: var(--text-muted);
-            font-weight: 600;
-            margin-top: 4px;
-        }
-
-        .wf-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        /* Steps Flow Container */
-        .steps-container {
-            background: #FDFBF7;
-            border: 2px solid var(--border-black);
-            border-radius: 14px;
-            padding: 16px;
-            margin-top: 12px;
-        }
-
-        .steps-container-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 12px;
-            font-size: 12px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .step-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            background: #FFF;
-            border: 2px solid var(--border-black);
-            border-radius: 10px;
-            margin-bottom: 8px;
-            box-shadow: var(--shadow-hard-sm);
-            font-size: 13px;
-        }
-
-        .step-row:last-child {
-            margin-bottom: 0;
-        }
-
-        .step-index-badge {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            background: var(--bg-accent-yellow);
-            border: 2px solid var(--border-black);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            font-size: 11px;
-            flex-shrink: 0;
-        }
-
-        .action-chip {
-            padding: 3px 8px;
-            border: 1.5px solid var(--border-black);
-            border-radius: 6px;
-            font-weight: 800;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            flex-shrink: 0;
-        }
-
-        .chip-launch { background: var(--bg-accent-sky); }
-        .chip-type { background: var(--bg-accent-yellow); }
-        .chip-click { background: var(--bg-accent-coral); color: #fff; }
-        .chip-hotkey { background: var(--bg-accent-lavender); }
-        .chip-wait { background: #E5E7EB; }
-        .chip-email { background: #F472B6; }
-        .chip-vision { background: #F97316; color: #fff; }
-        .chip-other { background: #E5E7EB; }
-
-        .step-target-text {
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: 700;
-            flex: 1;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .step-detail-badge {
-            font-size: 11px;
-            font-weight: 700;
-            background: #F3F4F6;
-            border: 1.5px solid var(--border-black);
-            border-radius: 6px;
-            padding: 2px 6px;
-            color: #374151;
-            flex-shrink: 0;
-        }
-
-        .step-status-pill {
-            font-size: 11px;
-            font-weight: 800;
-            padding: 3px 8px;
-            border-radius: var(--radius-pill);
-            border: 1.5px solid var(--border-black);
-            text-transform: uppercase;
-        }
-
-        .status-completed { background: var(--bg-accent-mint); color: #000; }
-        .status-running { background: var(--bg-accent-yellow); color: #000; }
-        .status-failed { background: var(--bg-accent-coral); color: #fff; }
-        .status-pending { background: #E5E7EB; color: #555; }
-
-        /* Floating Circular Action Button (+) from Reference */
-        .fab-btn {
-            position: fixed;
-            bottom: 28px;
-            right: 28px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: var(--bg-accent-yellow);
-            border: 3px solid var(--border-black);
-            box-shadow: var(--shadow-hard);
-            font-size: 32px;
-            font-weight: 900;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            z-index: 100;
-            transition: all 0.15s ease;
-            color: #000;
-            border: 3px solid #000;
-        }
-
-        .fab-btn:hover {
-            transform: scale(1.08) translate(-2px, -2px);
-            box-shadow: var(--shadow-hard-lg);
-        }
-
-        .fab-btn:active {
-            transform: translate(2px, 2px);
-            box-shadow: var(--shadow-hard-sm);
-        }
-
-        /* Modal Overlays */
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.45);
-            backdrop-filter: blur(4px);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.2s ease;
-            padding: 20px;
-        }
-
-        .modal-overlay.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .modal-card {
-            background: var(--bg-card);
-            border: 3px solid var(--border-black);
-            border-radius: var(--radius-card);
-            padding: 28px;
-            box-shadow: var(--shadow-hard-lg);
-            width: 100%;
-            max-width: 680px;
-            max-height: 90vh;
-            overflow-y: auto;
-            transform: scale(0.96) translateY(10px);
-            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        .modal-overlay.open .modal-card {
-            transform: scale(1) translateY(0);
-        }
-
-        .modal-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 20px;
-            padding-bottom: 14px;
-            border-bottom: 2.5px solid var(--border-black);
-        }
-
-        .modal-header h3 {
-            font-size: 20px;
-            font-weight: 800;
-        }
-
-        .close-btn {
-            background: #FFF;
-            border: 2px solid var(--border-black);
-            border-radius: 8px;
-            width: 32px;
-            height: 32px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 900;
-            cursor: pointer;
-            box-shadow: var(--shadow-hard-sm);
-        }
-
-        .close-btn:hover {
-            background: var(--bg-accent-coral);
-            color: #fff;
-        }
-
-        .form-group {
-            margin-bottom: 18px;
-        }
-
-        .form-label {
-            display: block;
-            font-size: 12px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 6px;
-        }
-
-        .form-input {
-            width: 100%;
-            padding: 12px 14px;
-            font-family: inherit;
-            font-size: 14px;
-            font-weight: 600;
-            background: #FAFAFA;
-            border: 2.5px solid var(--border-black);
-            border-radius: 10px;
-            outline: none;
-            box-shadow: var(--shadow-hard-sm);
-        }
-
-        .form-input:focus {
-            background: #FFF;
-        }
-
-        /* Preset Starters Pills */
-        .starter-chips {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 10px;
-        }
-
-        .starter-chip {
-            background: #FFF;
-            border: 2px solid var(--border-black);
-            border-radius: var(--radius-pill);
-            padding: 4px 10px;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            box-shadow: var(--shadow-hard-sm);
-        }
-
-        .starter-chip:hover {
-            background: var(--bg-accent-yellow);
-        }
-
-        /* Toast Component */
-        .toast {
-            position: fixed;
-            top: 24px;
-            right: 24px;
-            background: var(--bg-accent-yellow);
-            border: 3px solid var(--border-black);
-            border-radius: 12px;
-            box-shadow: var(--shadow-hard);
-            padding: 12px 20px;
-            font-weight: 800;
-            z-index: 9999;
-            transform: translateY(-80px);
-            opacity: 0;
-            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            pointer-events: none;
-        }
-
-        .toast.show {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
-        .toast.error {
-            background: var(--bg-accent-coral);
-            color: #FFF;
-        }
-    </style>
+    {% include "_design.html" %}
 </head>
 <body>
     <div class="container">
-        <!-- Top Neo-Brutalist Navigation Bar -->
-        <header class="navbar">
-            <div class="brand-cluster">
-                <div class="brand-avatar">🤖</div>
-                <div class="brand-titles">
-                    <h1>SHADOW AUTOMATOR <span class="brand-tag">Workflows</span></h1>
-                </div>
-            </div>
-            <nav class="nav-links">
-                <a href="/" class="nav-item">📊 Telemetry & ROI</a>
-                <a href="/workflows" class="nav-item active">⚡ Workflows</a>
-                <a href="/settings" class="nav-item">⚙️ Settings</a>
-                <button class="nav-item" onclick="openCreateModal()" style="background:var(--bg-accent-yellow); cursor:pointer;">+ New Routine</button>
-            </nav>
-        </header>
 
-        <!-- Neo-Brutalist Challenge & Status Banner from Reference -->
-        <div class="challenge-banner">
+        {% include "_navigation.html" %}
+
+
+        <div class="page-header" id="main-content" tabindex="-1"><div><div class="eyebrow">Build once. Run again.</div><h2>Workflow library</h2><p>Turn everyday tasks into reusable routines. Review each step before running.</p></div><button class="btn" onclick="openCreateModal()">+ New workflow</button></div><div class="challenge-banner">
             <div class="banner-card">
                 <h3>
-                    <span>Autonomous Routine Engine</span>
-                    <span style="font-size: 16px;">⭐⭐⭐⭐⭐</span>
+                    <span>Your routines at a glance</span>
+
                 </h3>
-                <p>Deconstruct customer requests into ordered vision grounding steps, launch apps, type messages, or summarize screen contents with zero cloud latency.</p>
+                <p>Organize commands, inspect their steps, and follow execution from one place.</p>
                 <div class="countdown-row">
                     <div class="countdown-block">
                         <div class="countdown-num" id="wf-count">0</div>
@@ -815,16 +43,12 @@
                         <div class="countdown-label">Completed</div>
                     </div>
                 </div>
-                <button class="btn" onclick="openCreateModal()">I'm Ready! Create Routine</button>
+                <button class="btn" onclick="openCreateModal()">Create a workflow</button>
             </div>
 
-            <div class="banner-card" style="background: #FFE600;">
-                <div style="font-size: 28px; margin-bottom: 8px;">★ 15 Stars</div>
-                <h4 style="font-size: 17px; font-weight: 800; margin-bottom: 6px;">Evaluator Ready!</h4>
-                <p style="color: #000; font-size: 13px; margin-bottom: 14px;">Instant presets for WhatsApp messaging, screen summarization, and Outlook feedback dispatch.</p>
-                <button class="btn btn-secondary" onclick="runPreset('open whatsapp and search for pranav cceb and send hi')">Run WhatsApp Demo</button>
-            </div>
+            <div class="banner-card workflow-help"><div class="eyebrow">Start with a clear intent</div><h3>A small task. Fewer repeat steps.</h3><p>Choose an example, adjust the target, then save it to your library. Nothing runs until you choose Run.</p><button class="btn btn-secondary" onclick="openCreateModal(); setStarter('read contents on the screen and summarize')">Try a screen summary →</button></div>
         </div>
+        <p id="workflow-sync" class="connection-status" role="status"></p>
 
         <!-- Filter & Search Controls Bar -->
         <div class="controls-bar">
@@ -848,8 +72,7 @@
         </div>
     </div>
 
-    <!-- Floating Circular Action Button (+) from Reference -->
-    <button class="fab-btn" onclick="openCreateModal()" title="Create New Routine">+</button>
+
 
     <!-- Create Routine Modal -->
     <div id="create-modal" class="modal-overlay" onclick="closeModalOnBackdrop(event)">
@@ -864,7 +87,7 @@
             </div>
             <div class="form-group">
                 <label class="form-label">Automation Command</label>
-                <textarea id="modal-command-input" class="form-input" rows="3" placeholder="e.g. open whatsapp and search for pranav cceb and send hi"></textarea>
+                <textarea required id="modal-command-input" class="form-input" rows="3" placeholder="e.g. open whatsapp and search for pranav cceb and send hi"></textarea>
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px; font-weight: 600;">
                     Natural language is compiled by the local model into ordered vision & OS steps.
                 </div>
@@ -873,10 +96,10 @@
             <div>
                 <label class="form-label">Quick Starters</label>
                 <div class="starter-chips">
-                    <span class="starter-chip" onclick="setStarter('open whatsapp and search for pranav cceb and send hi')">💬 WhatsApp Message</span>
-                    <span class="starter-chip" onclick="setStarter('read contents on the screen and summarize')">👁 Summarize Screen</span>
-                    <span class="starter-chip" onclick="setStarter('Send an email using outlook to jp_vedaj@cb.amrita.edu about how good my hackathon demo was')">📧 Outlook Evaluator</span>
-                    <span class="starter-chip" onclick="setStarter('Launch Notepad and type hackathon notes for jury evaluation')">📝 Notepad Notes</span>
+                    <button type="button" class="starter-chip" onclick="setStarter('open whatsapp and search for pranav cceb and send hi')">💬 WhatsApp Message</button>
+                    <button type="button" class="starter-chip" onclick="setStarter('read contents on the screen and summarize')">👁 Summarize Screen</button>
+                    <button type="button" class="starter-chip" onclick="setStarter('Send an email using outlook to jp_vedaj@cb.amrita.edu about how good my hackathon demo was')">📧 Outlook Evaluator</button>
+                    <button type="button" class="starter-chip" onclick="setStarter('Launch Notepad and type hackathon notes for jury evaluation')">📝 Notepad Notes</button>
                 </div>
             </div>
 
@@ -901,7 +124,7 @@
             </div>
             <div class="form-group">
                 <label class="form-label">Command Prompt</label>
-                <input type="text" id="edit-command-input" class="form-input">
+                <input required type="text" id="edit-command-input" class="form-input">
             </div>
 
             <div class="form-group">
@@ -932,24 +155,18 @@
         let activeFilter = 'ALL';
         let searchQuery = '';
 
-        function showToast(message, isError = false) {
-            const toast = document.getElementById('toast');
-            toast.innerText = message;
-            toast.className = 'toast' + (isError ? ' error' : '') + ' show';
-            setTimeout(() => {
-                toast.className = 'toast' + (isError ? ' error' : '');
-            }, 3200);
-        }
 
         async function loadWorkflows() {
             try {
                 const res = await fetch('/api/workflows');
                 if (!res.ok) throw new Error('Failed to load workflows');
-                allWorkflows = await res.json();
-                renderWorkflows();
+                const incoming = await res.json();
+                document.getElementById('workflow-sync').textContent = '';
+                if (JSON.stringify(incoming) !== JSON.stringify(allWorkflows) || !document.querySelector('#workflows-list .workflow-card')) { allWorkflows = incoming; renderWorkflows(); }
                 updateBannerCounts();
             } catch (err) {
-                console.error(err);
+                document.getElementById('workflow-sync').textContent = 'Unable to refresh workflows. Retrying automatically…';
+                if (!allWorkflows.length) document.getElementById('workflows-list').innerHTML = '<div class="empty-state"><strong>Workflows unavailable</strong>Check the local server connection.<br><button class="btn btn-secondary" onclick="loadWorkflows()">Try again</button></div>';
             }
         }
 
@@ -984,8 +201,8 @@
                 if (!searchQuery) return true;
                 const matchName = (wf.name || '').toLowerCase().includes(searchQuery);
                 const matchCmd = (wf.command || '').toLowerCase().includes(searchQuery);
-                const matchSteps = (wf.steps || []).some(s => 
-                    (s.action || '').toLowerCase().includes(searchQuery) || 
+                const matchSteps = (wf.steps || []).some(s =>
+                    (s.action || '').toLowerCase().includes(searchQuery) ||
                     (s.target || '').toLowerCase().includes(searchQuery)
                 );
                 return matchName || matchCmd || matchSteps;
@@ -995,7 +212,7 @@
                 container.innerHTML = `
                     <div class="workflow-card" style="text-align:center; padding: 48px;">
                         <div style="font-size: 36px; margin-bottom: 12px;">📁</div>
-                        <h4 style="font-size: 18px; font-weight: 800;">No matching routines found</h4>
+                        <h4 style="font-size: 18px; font-weight: 800;">${allWorkflows.length ? 'No matching workflows' : 'Create your first workflow'}</h4>
                         <p style="color:var(--text-muted); font-size:13px; margin: 8px 0 16px;">Create a new routine or clear your search filters.</p>
                         <button class="btn" onclick="openCreateModal()">+ Create New Routine</button>
                     </div>
@@ -1003,9 +220,10 @@
                 return;
             }
 
+            const focused = container.contains(document.activeElement) ? document.activeElement.getAttribute("onclick") : null;
             container.innerHTML = filtered.map(wf => {
                 const formattedId = '#' + String(wf.id).padStart(3, '0');
-                const status = wf.status || 'pending';
+                const status = ['pending','running','completed','failed'].includes(wf.status) ? wf.status : 'pending';
                 const statusClass = 'status-' + status;
 
                 const stepsHtml = (wf.steps || []).map((step, idx) => {
@@ -1020,24 +238,24 @@
                     else if (action.includes('summarize')) actionChipClass = 'chip-vision';
 
                     const cleanAction = action.replace(/_/g, ' ');
-                    const stepStatus = step.status || 'pending';
+                    const stepStatus = ['pending','running','completed','failed'].includes(step.status) ? step.status : 'pending';
                     const stepStatusClass = 'status-' + stepStatus;
                     const durationText = step.execution_time_ms ? `${step.execution_time_ms}ms` : '';
 
                     return `
                         <div class="step-row">
                             <span class="step-index-badge">${idx + 1}</span>
-                            <span class="action-chip ${actionChipClass}">${cleanAction}</span>
+                            <span class="action-chip ${actionChipClass}">${escapeHtml(cleanAction)}</span>
                             <span class="step-target-text">${escapeHtml(step.description || step.target || 'Active Target')}</span>
                             ${step.detail ? `<span class="step-detail-badge">${escapeHtml(step.detail)}</span>` : ''}
-                            ${durationText ? `<span class="step-detail-badge" style="font-family:'JetBrains Mono',monospace;">⏱ ${durationText}</span>` : ''}
+                            ${durationText ? `<span class="step-detail-badge" style="font-family:'JetBrains Mono',monospace;">⏱ ${escapeHtml(durationText)}</span>` : ''}
                             <span class="step-status-pill ${stepStatusClass}">${stepStatus}</span>
                         </div>
                     `;
                 }).join('');
 
                 return `
-                    <div class="workflow-card">
+                    <div class="workflow-card" data-workflow-id="${Number(wf.id)}">
                         <div class="wf-header">
                             <div class="wf-title-block">
                                 <h3>
@@ -1065,6 +283,7 @@
                     </div>
                 `;
             }).join('');
+            if (focused) [...container.querySelectorAll('button')].find(button => button.getAttribute('onclick') === focused)?.focus();
         }
 
         async function runWorkflow(id, btn) {
@@ -1096,7 +315,8 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ command })
-            }).then(() => {
+            }).then(async response => {
+                if (!response.ok) { const data = await response.json(); throw new Error(data.error || 'Unable to run preset'); }
                 setTimeout(loadWorkflows, 1000);
             }).catch(e => showToast(e.message, true));
         }
@@ -1119,14 +339,20 @@
             document.getElementById('modal-command-input').value = text;
         }
 
+        let creatingWorkflow = false;
         async function submitCreateWorkflow() {
+            if (creatingWorkflow) return;
             const command = document.getElementById('modal-command-input').value.trim();
             const name = document.getElementById('modal-name-input').value.trim();
             if (!command) {
+                document.getElementById('modal-command-input').focus();
                 showToast('Please enter an automation command', true);
                 return;
             }
 
+            creatingWorkflow = true;
+            const submit = document.querySelector('[onclick="submitCreateWorkflow()"]');
+            submit.disabled = true; submit.textContent = 'Planning workflow...';
             try {
                 const res = await fetch('/api/workflows', {
                     method: 'POST',
@@ -1143,7 +369,7 @@
                 loadWorkflows();
             } catch (err) {
                 showToast(err.message, true);
-            }
+            } finally { creatingWorkflow = false; submit.disabled = false; submit.textContent = 'Plan & save workflow'; }
         }
 
         /* Edit Routine Modal */
@@ -1177,9 +403,10 @@
         function renderEditStepRows(steps) {
             const container = document.getElementById('edit-steps-container');
             container.innerHTML = steps.map((s, idx) => `
-                <div class="edit-step-item" style="display:flex; gap:8px; margin-bottom:8px; align-items:center;">
+                <div class="edit-step-item" data-original-index="${idx}" style="display:flex; gap:8px; margin-bottom:8px; align-items:center;">
                     <span style="font-weight:800; font-size:12px; width:20px;">${idx + 1}</span>
-                    <select class="form-input step-act-select" style="width:130px; padding:6px 8px; font-size:12px;">
+                    <select aria-label="Step action" class="form-input step-act-select" style="width:130px; padding:6px 8px; font-size:12px;">
+                        ${!["launch_app","click","type","hotkey","wait","send_email","summarize_screen","close_app"].includes(s.action) ? `<option value="${escapeHtml(s.action)}" selected>${escapeHtml(s.action)}</option>` : ""}
                         <option value="launch_app" ${s.action === 'launch_app' ? 'selected' : ''}>launch_app</option>
                         <option value="click" ${s.action === 'click' ? 'selected' : ''}>click</option>
                         <option value="type" ${s.action === 'type' ? 'selected' : ''}>type</option>
@@ -1189,7 +416,7 @@
                         <option value="summarize_screen" ${s.action === 'summarize_screen' ? 'selected' : ''}>summarize_screen</option>
                         <option value="close_app" ${s.action === 'close_app' ? 'selected' : ''}>close_app</option>
                     </select>
-                    <input type="text" class="form-input step-target-input" value="${escapeHtml(s.target || '')}" placeholder="Target (e.g. WhatsApp, enter, text)" style="flex:1; padding:6px 10px; font-size:12px;">
+                    <input type="text" aria-label="Step target" class="form-input step-target-input" value="${escapeHtml(s.target || '')}" placeholder="Target (e.g. WhatsApp, enter, text)" style="flex:1; padding:6px 10px; font-size:12px;">
                     <button class="close-btn" onclick="this.parentElement.remove()" style="width:26px; height:26px; font-size:12px;" title="Remove Step">✕</button>
                 </div>
             `).join('');
@@ -1203,7 +430,7 @@
             div.style = 'display:flex; gap:8px; margin-bottom:8px; align-items:center;';
             div.innerHTML = `
                 <span style="font-weight:800; font-size:12px; width:20px;">${count}</span>
-                <select class="form-input step-act-select" style="width:130px; padding:6px 8px; font-size:12px;">
+                <select aria-label="Step action" class="form-input step-act-select" style="width:130px; padding:6px 8px; font-size:12px;">
                     <option value="launch_app">launch_app</option>
                     <option value="click">click</option>
                     <option value="type">type</option>
@@ -1213,25 +440,32 @@
                     <option value="summarize_screen">summarize_screen</option>
                     <option value="close_app">close_app</option>
                 </select>
-                <input type="text" class="form-input step-target-input" placeholder="Target" style="flex:1; padding:6px 10px; font-size:12px;">
+                <input type="text" aria-label="Step target" class="form-input step-target-input" placeholder="Target" style="flex:1; padding:6px 10px; font-size:12px;">
                 <button class="close-btn" onclick="this.parentElement.remove()" style="width:26px; height:26px; font-size:12px;" title="Remove Step">✕</button>
             `;
             container.appendChild(div);
         }
 
+        let savingWorkflow = false;
         async function submitSaveEditWorkflow() {
+            if (savingWorkflow) return;
             const id = document.getElementById('edit-wf-id').value;
             const name = document.getElementById('edit-name-input').value.trim();
             const command = document.getElementById('edit-command-input').value.trim();
 
+            if (!command) { document.getElementById('edit-command-input').focus(); showToast('Enter a command before saving.', true); return; }
             const rows = document.querySelectorAll('#edit-steps-container .edit-step-item');
             const steps = [];
             rows.forEach(r => {
                 const action = r.querySelector('.step-act-select').value;
                 const target = r.querySelector('.step-target-input').value.trim();
-                steps.push({ action, target, description: `${action} ${target}` });
+                const original = currentEditWf?.steps?.[r.dataset.originalIndex] || {};
+                steps.push({ ...original, action, target, description: original.action === action && original.target === target ? original.description : `${action} ${target}` });
             });
 
+            savingWorkflow = true;
+            const submit = document.querySelector('[onclick="submitSaveEditWorkflow()"]');
+            submit.disabled = true;
             try {
                 const res = await fetch(`/api/workflows/${id}`, {
                     method: 'PUT',
@@ -1246,7 +480,7 @@
                 loadWorkflows();
             } catch (err) {
                 showToast(err.message, true);
-            }
+            } finally { savingWorkflow = false; submit.disabled = false; }
         }
 
         async function deleteCurrentWorkflow() {
@@ -1281,5 +515,6 @@
         loadWorkflows();
         setInterval(loadWorkflows, 3000);
     </script>
+{% include "_interaction.html" %}
 </body>
 </html>

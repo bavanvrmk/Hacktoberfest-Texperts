@@ -33,6 +33,7 @@ screenshot*.png
 test_*.png
 before_*.png
 after_*.png
+*.docx
 
 # OS / IDE
 .DS_Store

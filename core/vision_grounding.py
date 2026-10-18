@@ -90,11 +90,8 @@ class VisionGrounder:
         b64_img = encode_image_to_base64(image_path)
         messages = self.build_prompt(target_description, b64_img)
         
-        # Optimize for sub-500ms latency:
-        # - temperature=0.0 removes sampling overhead
-        # - max_tokens=50 caps the output generation, saving time
-        # Pretty-printed JSON from Qwen-VL does not fit in 50 tokens.
-        response = self.client.chat_completion(messages, temperature=0.0, max_tokens=256)
+        # Fast bounding box inference with 6s timeout
+        response = self.client.chat_completion(messages, temperature=0.0, max_tokens=256, timeout=6)
         
         if "choices" in response and len(response["choices"]) > 0:
             content = response["choices"][0]["message"]["content"]

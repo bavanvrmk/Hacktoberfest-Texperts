@@ -14,36 +14,37 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtCore import Qt, QTimer, QPropertyAnimation, QEasingCurve, pyqtSignal, QObject
 from PyQt5.QtGui import QColor, QFont
+from ui.theme import motion_enabled
 
 # ─── Color Palette ────────────────────────────────────────────────
 PALETTES = {
     "success": {
         "border":   "#10b981",
-        "bg":       "#121215",
+        "bg":       "#1D232C",
         "title":    "#34d399",
         "badge_bg": "#064e3b",
         "badge_fg": "#6ee7b7",
         "icon":     "✓",
     },
     "healing": {
-        "border":   "#f97316",
-        "bg":       "#121215",
-        "title":    "#fb923c",
+        "border":   "#f1be56",
+        "bg":       "#1D232C",
+        "title":    "#f1c568",
         "badge_bg": "#431407",
         "badge_fg": "#fed7aa",
         "icon":     "⚡",
     },
     "info": {
-        "border":   "#f97316",
-        "bg":       "#121215",
-        "title":    "#fb923c",
+        "border":   "#f1be56",
+        "bg":       "#1D232C",
+        "title":    "#f1c568",
         "badge_bg": "#431407",
         "badge_fg": "#fed7aa",
         "icon":     "⚡",
     },
     "error": {
         "border":   "#ef4444",
-        "bg":       "#121215",
+        "bg":       "#1D232C",
         "title":    "#f87171",
         "badge_bg": "#450a0a",
         "badge_fg": "#fca5a5",
@@ -82,9 +83,9 @@ class ToastWidget(QWidget):
         self.setFixedSize(TOAST_W, TOAST_H)
 
         # Position bottom-right, stacked
-        screen = QApplication.primaryScreen().geometry()
-        x = screen.width() - TOAST_W - TOAST_MARGIN_X
-        y = screen.height() - TOAST_MARGIN_BOTTOM - TOAST_H - slot_y
+        screen = QApplication.primaryScreen().availableGeometry()
+        x = screen.x() + screen.width() - TOAST_W - TOAST_MARGIN_X
+        y = screen.y() + screen.height() - TOAST_MARGIN_BOTTOM - TOAST_H - slot_y
         self.move(x, y)
 
         # ── Card ──────────────────────────────────────────────────
@@ -96,7 +97,7 @@ class ToastWidget(QWidget):
                 background: qlineargradient(
                     x1:0, y1:0, x2:1, y2:1,
                     stop:0 {theme['bg']},
-                    stop:1 #18181b
+                    stop:1 #1D232C
                 );
                 border: 1.5px solid {theme['border']};
                 border-radius: 14px;
@@ -105,8 +106,8 @@ class ToastWidget(QWidget):
 
         # Drop shadow (glow effect)
         shadow = QGraphicsDropShadowEffect()
-        shadow.setBlurRadius(32)
-        shadow.setColor(QColor(theme["border"]))
+        shadow.setBlurRadius(12)
+        shadow.setColor(QColor(0, 0, 0, 40))
         shadow.setOffset(0, 0)
         card.setGraphicsEffect(shadow)
 
@@ -125,7 +126,10 @@ class ToastWidget(QWidget):
         header.addWidget(icon)
 
         title_lbl = QLabel(title)
-        title_lbl.setFont(QFont("Segoe UI", 12, QFont.Bold))
+        title_lbl.setFont(QFont("Segoe UI", 11, QFont.Bold))
+        title_lbl.setWordWrap(True)
+        self.setAccessibleName(title)
+        self.setAccessibleDescription(message)
         title_lbl.setStyleSheet(f"color: {theme['title']}; background: transparent;")
         header.addWidget(title_lbl)
         header.addStretch()
@@ -172,7 +176,7 @@ class ToastWidget(QWidget):
         # ── Fade-in animation ─────────────────────────────────────
         self.setWindowOpacity(0.0)
         self._anim = QPropertyAnimation(self, b"windowOpacity")
-        self._anim.setDuration(280)
+        self._anim.setDuration(180 if motion_enabled() else 0)
         self._anim.setStartValue(0.0)
         self._anim.setEndValue(1.0)
         self._anim.setEasingCurve(QEasingCurve.OutCubic)
@@ -197,7 +201,7 @@ class ToastWidget(QWidget):
     def _fade_out(self):
         self._tick_timer.stop()
         self._anim2 = QPropertyAnimation(self, b"windowOpacity")
-        self._anim2.setDuration(350)
+        self._anim2.setDuration(180 if motion_enabled() else 0)
         self._anim2.setStartValue(1.0)
         self._anim2.setEndValue(0.0)
         self._anim2.setEasingCurve(QEasingCurve.InCubic)
@@ -234,9 +238,9 @@ class ToastManager(QObject):
             self._queue.remove(toast)
         # Restack remaining toasts
         for i, t in enumerate(self._queue):
-            screen = QApplication.primaryScreen().geometry()
-            x = screen.width() - TOAST_W - TOAST_MARGIN_X
-            y = screen.height() - TOAST_MARGIN_BOTTOM - TOAST_H - i * (TOAST_H + TOAST_GAP)
+            screen = QApplication.primaryScreen().availableGeometry()
+            x = screen.x() + screen.width() - TOAST_W - TOAST_MARGIN_X
+            y = screen.y() + screen.height() - TOAST_MARGIN_BOTTOM - TOAST_H - i * (TOAST_H + TOAST_GAP)
             t.move(x, y)
 
 

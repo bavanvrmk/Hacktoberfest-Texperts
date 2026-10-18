@@ -1,11 +1,11 @@
 """
-ui/spotlight.py — Neo-Brutalist Autonomous Command Palette
+ui/spotlight.py — Shadow Automator Command Palette
 Built for Hacktoberfest Hack Day — Coimbatore 2026.
 Features:
-- Authentic Neo-Brutalist design language matching the yellow & cream design system
-- Heavy 3px solid black borders and high-contrast typography
+- Shared Studio Light, Warm Ivory, and Slate Dark presentation tokens
+- Restrained borders and clear keyboard selection states
 - Smooth open and close sliding fade animations
-- Themed status header with retro brutalist pills (replacing generic loading glowbar)
+- Themed status header and compact execution HUD
 - Keyboard-first navigation (Up/Down arrow nav, Tab auto-fill, Enter execute, Esc close)
 - Curated presets including WhatsApp 9-step automation, screen reading, and Outlook feedback
 - Real-time search filtering & category pills
@@ -48,8 +48,9 @@ def _enable_dwm_rounded_corners(window):
     """Applies native hardware DWM anti-aliased rounded corners and framing on Windows."""
     if sys.platform.startswith("win"):
         try:
+            if getattr(window, "_dwm_corners_done", False):
+                return
             import ctypes
-            window.update_idletasks()
             hwnd = ctypes.windll.user32.GetAncestor(window.winfo_id(), 2)
             if hwnd:
                 # DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2
@@ -59,74 +60,16 @@ def _enable_dwm_rounded_corners(window):
                 )
                 margins = (ctypes.c_int * 4)(1, 1, 1, 1)
                 ctypes.windll.dwmapi.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(margins))
-                ctypes.windll.user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
+                window._dwm_corners_done = True
         except Exception:
             pass
 
 
 # ─── Multi-Theme Palettes ──────────────────────────────────────────
-THEMES = {
-    "neo_brutalist": {
-        "name": "Neo-Brutalist Sunshine",
-        "bg_canvas": "#FFFDF0",
-        "bg_card": "#FFFDF5",
-        "bg_entry": "#FFFFFF",
-        "bg_row": "#FFFFFF",
-        "bg_row_hover": "#FFF9E6",
-        "bg_row_active": "#FFE600",
-        "border_color": "#000000",
-        "accent": "#FFE600",
-        "accent_text": "#000000",
-        "coral": "#FF5757",
-        "mint": "#22C55E",
-        "sky": "#38BDF8",
-        "lavender": "#C084FC",
-        "text_main": "#000000",
-        "text_muted": "#444444",
-        "text_dim": "#666666",
-    },
-    "retro_ivory": {
-        "name": "Classic Retro Cream & Black",
-        "bg_canvas": "#F5EFEB",
-        "bg_card": "#FAF6F0",
-        "bg_entry": "#FFFFFF",
-        "bg_row": "#FFFFFF",
-        "bg_row_hover": "#F0EAE1",
-        "bg_row_active": "#E6B800",
-        "border_color": "#292524",
-        "accent": "#E6B800",
-        "accent_text": "#1C1917",
-        "coral": "#E0533C",
-        "mint": "#16A34A",
-        "sky": "#0284C7",
-        "lavender": "#9333EA",
-        "text_main": "#1C1917",
-        "text_muted": "#57534E",
-        "text_dim": "#78716C",
-    },
-    "dark_brutalist": {
-        "name": "Dark Obsidian Brutalist",
-        "bg_canvas": "#0B0C10",
-        "bg_card": "#14161F",
-        "bg_entry": "#1B1E29",
-        "bg_row": "#161922",
-        "bg_row_hover": "#212635",
-        "bg_row_active": "#282E40",
-        "border_color": "#2C3142",
-        "accent": "#FFE600",
-        "accent_text": "#000000",
-        "coral": "#FF4D6D",
-        "mint": "#10B981",
-        "sky": "#38BDF8",
-        "lavender": "#A855F7",
-        "text_main": "#F8FAFC",
-        "text_muted": "#94A3B8",
-        "text_dim": "#64748B",
-    },
-}
+from ui.theme import THEMES, motion_enabled
 
 TRANSPARENT_KEY = "#000001"  # Chroma key fallback
-BORDER_WIDTH    = 2          # Sleek modern brutalist 2px border
+BORDER_WIDTH    = 1          # Sleek modern brutalist 2px border
 
 # Default tokens fallback
 BG_CANVAS       = THEMES["neo_brutalist"]["bg_canvas"]
@@ -277,17 +220,17 @@ class SpotlightUI(ctk.CTk):
         self.attributes("-topmost", True)
         self.attributes("-alpha", 0.0)
 
-        self._W = 840
+        self._W = min(840, self.winfo_screenwidth() - 40)
         self._H_EXPANDED = 490
         self._H_EXEC     = 240
-        self._HUD_W      = 520
+        self._HUD_W      = min(560, self.winfo_screenwidth() - 40)
         self._HUD_H      = 54
         self._current_h  = self._H_EXPANDED
 
         sw = self.winfo_screenwidth()
         sh = self.winfo_screenheight()
         self._pos_x = int(sw / 2 - self._W / 2)
-        self._pos_y = int(sh * 0.20)
+        self._pos_y = max(20, min(int(sh * 0.18), sh - self._H_EXPANDED - 40))
         self._hud_x = int(sw / 2 - self._HUD_W / 2)
         self._hud_y = 24
         self.is_in_hud_mode = False
@@ -366,7 +309,7 @@ class SpotlightUI(ctk.CTk):
             fg_color="transparent",
             hover_color=self.current_theme["bg_row_hover"],
             text_color=self.current_theme["text_main"],
-            border_width=1.5,
+            border_width=1,
             border_color=self.current_theme["border_color"],
             command=self._cancel_running_task,
         )
@@ -397,7 +340,7 @@ class SpotlightUI(ctk.CTk):
 
         self.shortcut_hint = ctk.CTkLabel(
             self.top_header,
-            text="Ctrl+T Theme  ·  Esc Dismiss",
+            text="Ctrl+Space Toggle  ·  Esc Dismiss",
             font=("Segoe UI", 9),
             text_color=self.current_theme["text_dim"],
         )
@@ -426,7 +369,7 @@ class SpotlightUI(ctk.CTk):
             fg_color=self.current_theme["accent"],
             hover_color=self.current_theme["bg_row_hover"],
             text_color=self.current_theme["accent_text"],
-            border_width=1.5,
+            border_width=1,
             border_color=self.current_theme["border_color"],
             command=self._on_plus_click,
         )
@@ -438,7 +381,7 @@ class SpotlightUI(ctk.CTk):
             self.capsule_bar,
             textvariable=self.search_var,
             height=38,
-            font=("Segoe UI", 13, "bold"),
+            font=("Segoe UI", 14),
             placeholder_text="Type intent, task, or website URL…",
             placeholder_text_color=self.current_theme["text_muted"],
             border_width=0,
@@ -473,7 +416,7 @@ class SpotlightUI(ctk.CTk):
             corner_radius=10,
             font=("Segoe UI", 10, "bold"),
             fg_color=self.current_theme["accent"],
-            border_width=1.5,
+            border_width=1,
             border_color=self.current_theme["border_color"],
             hover_color=self.current_theme["bg_row_hover"],
             text_color=self.current_theme["accent_text"],
@@ -490,7 +433,7 @@ class SpotlightUI(ctk.CTk):
             corner_radius=16,
             font=("Segoe UI Emoji", 13, "bold"),
             fg_color=self.current_theme["accent"],
-            border_width=1.5,
+            border_width=1,
             border_color=self.current_theme["border_color"],
             hover_color=self.current_theme["bg_row_hover"],
             text_color=self.current_theme["accent_text"],
@@ -513,10 +456,11 @@ class SpotlightUI(ctk.CTk):
                 self.filter_bar,
                 text=cat_label,
                 font=("Segoe UI", 10, "bold"),
-                height=24,
-                corner_radius=10,
+                width=90,
+                height=28,
+                corner_radius=6,
                 fg_color=self.current_theme["accent"] if cat_key == "ALL" else self.current_theme["bg_card"],
-                border_width=1.5,
+                border_width=1,
                 border_color=self.current_theme["border_color"],
                 hover_color=self.current_theme["accent"],
                 text_color=self.current_theme["accent_text"] if cat_key == "ALL" else self.current_theme["text_main"],
@@ -576,7 +520,7 @@ class SpotlightUI(ctk.CTk):
             self.exec_drawer,
             fg_color="#FFFDF0",
             corner_radius=10,
-            border_width=1.5,
+            border_width=1,
             border_color=BORDER_BLACK,
         )
         self.visual_thought_card.pack(fill="x", padx=16, pady=(4, 8))
@@ -596,7 +540,7 @@ class SpotlightUI(ctk.CTk):
             self.visual_thought_header,
             text="Screen Delta: 0.0%",
             font=("Segoe UI", 10, "bold"),
-            text_color="#000",
+            text_color="#FFFFFF",
             fg_color=MINT_ACCENT,
             corner_radius=6,
             padx=6,
@@ -629,7 +573,7 @@ class SpotlightUI(ctk.CTk):
 
         lbl_info = ctk.CTkLabel(
             self.footer,
-            text="100% Offline Qwen2.5-VL • Zero Egress",
+            text="Shadow Automator · Local workspace",
             font=("Segoe UI", 10, "bold"),
             text_color=TEXT_MAIN,
         )
@@ -720,7 +664,7 @@ class SpotlightUI(ctk.CTk):
             btn.configure(
                 fg_color=t["accent"] if is_active else t["bg_card"],
                 border_color=t["border_color"],
-                text_color=t["accent_text"] if is_active else t["text_main"],
+                text_color=t["text_main"],
                 hover_color=t["accent"],
             )
 
@@ -736,6 +680,13 @@ class SpotlightUI(ctk.CTk):
             text_color=t["text_main"],
             hover_color=t["bg_row_hover"],
         )
+
+        # Keep execution details on the same palette as the search and HUD views.
+        self.exec_drawer.configure(fg_color=t["bg_card"], border_color=t["border_color"])
+        self.visual_thought_card.configure(fg_color=t["bg_entry"], border_color=t["border_color"])
+        for label in (self.exec_title_lbl, self.exec_step_lbl, self.visual_thought_title):
+            label.configure(text_color=t["text_main"])
+        self.visual_thought_lbl.configure(text_color=t["text_muted"], wraplength=self._W - 80)
 
         # Update footer labels
         for child in self.footer.winfo_children():
@@ -858,14 +809,15 @@ class SpotlightUI(ctk.CTk):
             filtered = [custom_item]
 
         t = self.current_theme
-        for idx, item in enumerate(filtered[:5]):
+        max_rows = max(1, min(5, (self.winfo_screenheight() - self._pos_y - 200) // 54))
+        for idx, item in enumerate(filtered[:max_rows]):
             is_first = (idx == 0)
             row_frame = ctk.CTkFrame(
                 self.suggestions_frame,
                 fg_color=t["bg_row_active"] if is_first else t["bg_row"],
                 corner_radius=12,
                 height=52,
-                border_width=2 if is_first else 1.5,
+                border_width=1,
                 border_color=t["border_color"],
             )
             row_frame.pack(fill="x", pady=2)
@@ -888,7 +840,7 @@ class SpotlightUI(ctk.CTk):
                 text_block,
                 text=item["title"],
                 font=("Segoe UI", 13, "bold"),
-                text_color=t["accent_text"] if is_first else t["text_main"],
+                text_color=t["text_main"],
                 anchor="w",
             )
             title_lbl.pack(fill="x")
@@ -910,8 +862,8 @@ class SpotlightUI(ctk.CTk):
                 right_frame,
                 text=item.get("badge", "Action"),
                 font=("Segoe UI", 10, "bold"),
-                fg_color=item.get("badge_color", t["accent"]),
-                text_color=t["accent_text"],
+                fg_color=t["bg_row_hover"],
+                text_color=t["text_muted"],
                 corner_radius=6,
                 padx=8,
                 pady=1,
@@ -922,7 +874,7 @@ class SpotlightUI(ctk.CTk):
                 right_frame,
                 text="↵ RUN",
                 font=("Segoe UI", 11, "bold"),
-                text_color=t["accent_text"] if is_first else t["text_main"],
+                text_color=t["text_main"],
             )
             run_lbl.pack(side="right")
 
@@ -951,10 +903,10 @@ class SpotlightUI(ctk.CTk):
             rw["row"].configure(
                 fg_color=t["bg_row_active"] if is_active else t["bg_row"],
                 border_color=t["border_color"],
-                border_width=2 if is_active else 1.5,
+                border_width=1,
             )
-            rw["title"].configure(text_color=t["accent_text"] if is_active else t["text_main"])
-            rw["run"].configure(text_color=t["accent_text"] if is_active else t["text_main"])
+            rw["title"].configure(text_color=t["text_main"])
+            rw["run"].configure(text_color=t["text_main"])
 
     def _resize_for_content(self, row_count: int):
         header_h = 76
@@ -1100,34 +1052,37 @@ class SpotlightUI(ctk.CTk):
             start_x = self._pos_x if to_hud else target_x
             start_y = self._pos_y if to_hud else target_y
 
-        frames = 10
-        delay_ms = 12
+        start_time = time.perf_counter()
+        duration = 0.16  # 160ms smooth geometry morph
 
-        def _step(i=0):
-            if i <= frames:
-                t = i / frames
-                # Cubic ease-out curve
-                ease = 1.0 - (1.0 - t) ** 3
-                cur_w = int(start_w + (target_w - start_w) * ease)
-                cur_h = int(start_h + (target_h - start_h) * ease)
-                cur_x = int(start_x + (target_x - start_x) * ease)
-                cur_y = int(start_y + (target_y - start_y) * ease)
+        def _step():
+            now = time.perf_counter()
+            elapsed = now - start_time
+            tau = min(1.0, elapsed / duration if motion_enabled() else 1.0)
+
+            # Quintic smooth ease-out curve
+            ease = 1.0 - (1.0 - tau) ** 4
+            cur_w = int(start_w + (target_w - start_w) * ease)
+            cur_h = int(start_h + (target_h - start_h) * ease)
+            cur_x = int(start_x + (target_x - start_x) * ease)
+            cur_y = int(start_y + (target_y - start_y) * ease)
+            try:
+                self.geometry(f"{cur_w}x{cur_h}+{cur_x}+{cur_y}")
+            except Exception:
+                pass
+
+            if tau < 1.0:
+                self.after(8, _step)
+            else:
                 try:
-                    self.geometry(f"{cur_w}x{cur_h}+{cur_x}+{cur_y}")
+                    self.geometry(f"{target_w}x{target_h}+{target_x}+{target_y}")
                 except Exception:
                     pass
-                if i < frames:
-                    self.after(delay_ms, lambda: _step(i + 1))
-                else:
-                    try:
-                        self.geometry(f"{target_w}x{target_h}+{target_x}+{target_y}")
-                    except Exception:
-                        pass
-                    if on_complete:
-                        on_complete()
-                    _enable_dwm_rounded_corners(self)
+                if on_complete:
+                    on_complete()
+                _enable_dwm_rounded_corners(self)
 
-        _step(0)
+        _step()
 
     def _tick_timer(self):
         if not self.is_processing:
@@ -1198,10 +1153,10 @@ class SpotlightUI(ctk.CTk):
         roi = data.get("roi", "Saved 3.0m | $0.01")
 
         self.exec_step_lbl.configure(text=f"✅ {summary}")
-        self.status_pill.configure(text="✅ COMPLETED", fg_color=t["mint"], text_color="#000")
+        self.status_pill.configure(text="✅ COMPLETED", fg_color=t["mint"], text_color="#fff")
 
         # Update running popup HUD at top of screen
-        self.hud_status_badge.configure(text="✅ DONE", fg_color=t["mint"], text_color="#000")
+        self.hud_status_badge.configure(text="✅ DONE", fg_color=t["mint"], text_color="#fff")
         self.hud_task_title.configure(text=f"✅ {summary[:38]}")
         self.hud_task_step.configure(text=f"🎉 {roi}")
 
@@ -1245,8 +1200,12 @@ class SpotlightUI(ctk.CTk):
         _enable_dwm_rounded_corners(self)
 
     # ── Hotkey Poller & Toggle ─────────────────────────────────────
+    # ── Hotkey Poller & Toggle ─────────────────────────────────────
     def request_toggle(self):
-        self._toggle_pending = True
+        try:
+            self.after(0, self.toggle_spotlight)
+        except Exception:
+            self._toggle_pending = True
 
     def _poll_toggle(self):
         try:
@@ -1255,9 +1214,9 @@ class SpotlightUI(ctk.CTk):
                 self.toggle_spotlight()
             self._drain_ui_events()
         except Exception as exc:
-            print(f">> [Hotkeys] Toggle failed: {exc}")
+            print(f">> [Hotkeys] Toggle note: {exc}")
         try:
-            self.after(40, self._poll_toggle)
+            self.after(16, self._poll_toggle)
         except Exception:
             pass
 
@@ -1267,10 +1226,10 @@ class SpotlightUI(ctk.CTk):
         else:
             self.show_spotlight()
 
-    # ── Open & Close Animations ────────────────────────────────────
+    # ── Open & Close Animations (60+ FPS Fluid Motion Engine) ──────
     def show_spotlight(self):
-        """Smooth slide-in and opacity fade-in animation."""
-        if self.is_visible or self._is_animating:
+        """Ultra-smooth physics slide-in and opacity fade-in animation (60+ FPS)."""
+        if self.is_visible:
             return
 
         self._reload_theme_from_settings()
@@ -1286,80 +1245,109 @@ class SpotlightUI(ctk.CTk):
 
         self._is_animating = True
         self.overrideredirect(True)
+
+        # Pre-seed suggestions before animation starts to prevent layout hitching
+        try:
+            self._update_suggestions()
+        except Exception:
+            pass
+
+        start_y = self._pos_y - 20
+        target_y = self._pos_y
+        self.geometry(f"{self._W}x{self._current_h}+{self._pos_x}+{start_y}")
+        self.attributes("-alpha", 0.05)
         self.deiconify()
         self.attributes("-topmost", True)
-        self.attributes("-alpha", 0.0)
         self.lift()
+        _enable_dwm_rounded_corners(self)
 
-        # Start slightly higher for smooth slide down
-        start_y = self._pos_y - 18
-        self.geometry(f"{self._W}x{self._current_h}+{self._pos_x}+{start_y}")
+        start_time = time.perf_counter()
+        duration = 0.15  # 150ms fluid glide
 
-        frames = 8
-        delay_ms = 14
+        def _step():
+            if not self._is_animating:
+                return
+            now = time.perf_counter()
+            elapsed = now - start_time
+            tau = min(1.0, elapsed / duration if motion_enabled() else 1.0)
 
-        def _step(i=0):
-            if i <= frames:
-                # Easing curve
-                t = i / frames
-                alpha = round(0.98 * t, 3)
-                cur_y = int(start_y + (self._pos_y - start_y) * (1 - (1 - t) ** 2))
+            # Quintic smooth deceleration curve: 1 - (1 - t)^4
+            eased = 1.0 - (1.0 - tau) ** 4
+            alpha = round(0.05 + 0.93 * (1.0 - (1.0 - tau) ** 2), 3)
+            cur_y = int(start_y + (target_y - start_y) * eased)
+
+            try:
+                self.attributes("-alpha", alpha)
+                self.geometry(f"{self._W}x{self._current_h}+{self._pos_x}+{cur_y}")
+            except Exception:
+                pass
+
+            if tau < 1.0:
+                self.after(8, _step)
+            else:
                 try:
-                    self.attributes("-alpha", alpha)
-                    self.geometry(f"{self._W}x{self._current_h}+{self._pos_x}+{cur_y}")
+                    self.attributes("-alpha", 0.98)
+                    self.geometry(f"{self._W}x{self._current_h}+{self._pos_x}+{target_y}")
                 except Exception:
                     pass
-                self.after(delay_ms, _step, i + 1)
-            else:
-                self.attributes("-alpha", 0.98)
-                self.geometry(f"{self._W}x{self._current_h}+{self._pos_x}+{self._pos_y}")
                 self.is_visible = True
                 self._is_animating = False
-                _enable_dwm_rounded_corners(self)
                 try:
                     self.focus_force()
                     self.search_entry.focus_set()
                 except Exception:
                     pass
-                self._update_suggestions()
 
-        _step(0)
+        _step()
 
     def hide_spotlight(self):
-        """Smooth slide-up and opacity fade-out animation."""
+        """Ultra-smooth snappy slide-up and opacity dissolve (60+ FPS)."""
         if self.is_in_hud_mode:
-            # Running HUD popup remains visible on top of screen while task is running
             return
 
-        if not self.is_visible or self._is_animating:
-            self.withdraw()
+        if not self.is_visible:
+            try:
+                self.withdraw()
+            except Exception:
+                pass
             self.is_visible = False
             return
 
         self._is_animating = True
         start_y = self._pos_y
-        target_y = self._pos_y - 14
+        target_y = self._pos_y - 16
 
-        frames = 7
-        delay_ms = 12
+        start_time = time.perf_counter()
+        duration = 0.11  # 110ms snappy dismiss
 
-        def _step(i=0):
-            if i <= frames:
-                t = i / frames
-                alpha = round(0.98 * (1 - t), 3)
-                cur_y = int(start_y + (target_y - start_y) * t)
+        def _step():
+            now = time.perf_counter()
+            elapsed = now - start_time
+            tau = min(1.0, elapsed / duration if motion_enabled() else 1.0)
+
+            # Cubic ease-in curve for snappy dismissal: t^3
+            eased = tau ** 3
+            alpha = round(max(0.0, 0.98 * (1.0 - tau ** 2)), 3)
+            cur_y = int(start_y + (target_y - start_y) * eased)
+
+            try:
+                self.attributes("-alpha", alpha)
+                self.geometry(f"{self._W}x{self._current_h}+{self._pos_x}+{cur_y}")
+            except Exception:
+                pass
+
+            if tau < 1.0:
+                self.after(8, _step)
+            else:
                 try:
-                    self.attributes("-alpha", alpha)
-                    self.geometry(f"{self._W}x{self._current_h}+{self._pos_x}+{cur_y}")
+                    self.attributes("-alpha", 0.0)
+                    self.withdraw()
                 except Exception:
                     pass
-                self.after(delay_ms, _step, i + 1)
-            else:
-                self.withdraw()
                 self.is_visible = False
                 self._is_animating = False
 
-        _step(0)
+        _step()
 
 
 # ─── Floating Toast Notification Helper ───────────────────────────
@@ -1371,7 +1359,7 @@ class _CtkToast(ctk.CTkToplevel):
         self.attributes("-alpha", 0.0)
 
         sw = self.winfo_screenwidth()
-        W, H = 460, 52
+        W, H = min(540, sw - 32), 88
         self.geometry(f"{W}x{H}+{int(sw/2 - W/2)}+26")
         self.configure(fg_color=color)
 
@@ -1389,10 +1377,15 @@ class _CtkToast(ctk.CTkToplevel):
             frame,
             text=message,
             font=("Segoe UI", 12, "bold"),
-            text_color=TEXT_MAIN,
+            text_color="#202632" if color == YELLOW_ACCENT else "#FFFFFF",
+            wraplength=W - 32,
         ).pack(expand=True)
 
-        self._fade(0.0, 1)
+        if motion_enabled():
+            self._fade(0.0, 1)
+        else:
+            self.attributes("-alpha", 1.0)
+            self.after(5000, self.destroy)
 
     def _fade(self, a, direction):
         a = round(a + 0.12 * direction, 2)
@@ -1404,7 +1397,7 @@ class _CtkToast(ctk.CTkToplevel):
         if direction == 1 and a < 0.98:
             self.after(16, self._fade, a, 1)
         elif direction == 1:
-            self.after(3000, self._fade, a, -1)
+            self.after(5000, self._fade, a, -1)
         elif a > 0.0:
             self.after(16, self._fade, a, -1)
         else:
